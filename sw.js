@@ -32,26 +32,17 @@ self.addEventListener("fetch", (event) => {
     !requestUrl.href.startsWith(scopeUrl.href)
   ) return;
 
+  const cachedResponse = () => caches.match(request).then(
+    (cached) => cached || caches.match(new URL("./index.html", self.registration.scope))
+  );
+
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const refresh = fetch(request).then((response) => {
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          event.waitUntil(
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy))
-          );
-        }
-        return response;
-      });
+    fetch(request).then((response) => {
+      if (!response.ok || response.type !== "basic") return response;
 
-      if (cached) {
-        event.waitUntil(refresh.catch(() => undefined));
-        return cached;
-      }
-
-      return refresh.catch(() =>
-        caches.match(new URL("./index.html", self.registration.scope))
-      );
-    })
+      return caches.open(CACHE_NAME)
+        .then((cache) => cache.put(request, response.clone()))
+        .then(() => response);
+    }).catch(cachedResponse)
   );
 });
