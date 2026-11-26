@@ -42,7 +42,8 @@ self.addEventListener("fetch", (event) => {
 
       return caches.open(CACHE_NAME)
         .then((cache) => cache.put(request, response.clone()))
-        .then(() => response);
+        .then(() => response)
+        .catch(() => response);
     }).catch(cachedResponse)
   );
 });
